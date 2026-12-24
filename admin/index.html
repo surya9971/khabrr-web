@@ -235,7 +235,7 @@
             <input id="f_file" type="file" accept="image/*" onchange="uploadImage(event)" />
             <span id="upstat" class="hint"></span>
           </div>
-          <span class="hint">…or upload from your computer — auto-shrunk to keep the card fast, and removed after 3 days.</span>
+          <span class="hint">…or upload from your computer — auto-shrunk to keep the card fast, and removed after 11 days.</span>
         </label>
         <label>Photo credit<input id="f_credit" placeholder="e.g. Photo: Reuters" oninput="render()" /></label>
       </div>
@@ -270,9 +270,36 @@
         <span class="hint" id="i18nHint">Translates this headline + summary into the other languages served in the selected country. A full preview card for each appears below — all included by default, uncheck any you want to skip.</span>
       </div>
 
+      <div class="row" style="border-top:1px solid var(--line);padding-top:16px;margin-top:4px">
+        <label>When
+          <select id="f_when" onchange="onWhenChange()">
+            <option value="now">Publish now</option><option value="later">Pick a time</option>
+          </select>
+        </label>
+        <label>Notification
+          <select id="f_notify" onchange="onWhenChange()">
+            <option value="now">As soon as it goes live</option>
+            <option value="slot">At the next daily slot</option>
+            <option value="none">Don't notify</option>
+          </select>
+        </label>
+      </div>
+      <label id="atWrap" hidden>Date and time (India time)
+        <input id="f_at" style="color-scheme:dark" type="datetime-local" oninput="onWhenChange()" />
+      </label>
+      <span class="hint" id="whenHint"></span>
+
       <div id="msg" class="msg"></div>
       <button type="submit" class="publish" id="pubBtn">Publish top story</button>
-      <span class="hint">Publishes to everyone on this language + country. Auto-expires after 72 hours.</span>
+      <span class="hint">Goes to everyone on this language + country. Auto-expires 72 hours after it goes live.</span>
+
+      <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:16px;margin-top:4px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <span class="hint" style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase">Scheduled stories</span>
+          <button type="button" class="i18nBtn" onclick="loadScheduled()">↻ Refresh</button>
+        </div>
+        <div id="schedList" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
     </form>
     <div class="preview">
       <div class="plabel">Live preview</div>
@@ -353,8 +380,8 @@
   };
   let timerInt;
   function startApp(signinAt) {
-    show('app'); render();
-    cleanupOldImages();   // prune uploads older than 3 days so the bucket never accumulates
+    show('app'); render(); onWhenChange(); loadScheduled();
+    cleanupOldImages();   // prune uploads older than 11 days so the bucket never accumulates
     clearInterval(timerInt);
     timerInt = setInterval(() => {
       const left = SESSION_MS - (Date.now() - signinAt);
@@ -651,22 +678,75 @@
     } catch (err) { stat.className = 'hint err'; stat.textContent = 'Upload failed: ' + (err.message || 'error'); }
     finally { e.target.value = ''; }
   };
-  // Storage self-clean: on every admin open, delete uploads older than 3 days (articles expire at 72h,
-  // so nothing live loses its image). Uses the storage API → actually frees the space. Best-effort.
+  // Storage self-clean: on every admin open, delete uploads older than 11 days (a story can wait up to
+  // 7 days in the timer, then lives 72h, so nothing waiting or live loses its image). Uses the storage API → actually frees the space. Best-effort.
   async function cleanupOldImages() {
     try {
       const { data, error } = await sb.storage.from('admin-images').list('', { limit: 1000, sortBy: { column: 'created_at', order: 'asc' } });
       if (error || !data) return;
-      const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
+      const cutoff = Date.now() - 11 * 24 * 60 * 60 * 1000;
       const old = data.filter(o => o.created_at && new Date(o.created_at).getTime() < cutoff).map(o => o.name);
       if (old.length) await sb.storage.from('admin-images').remove(old);
     } catch { /* non-fatal — never block publishing */ }
   }
 
+  // ── timer + notification choice ──
+  // The picker is always India time, whatever this computer's clock is set to.
+  const atIso = () => { const v = $('f_at').value; return v ? new Date(v + ':00+05:30') : null; };
+  const istInput = ms => new Date(ms + 5.5*3600e3).toISOString().slice(0,16);
+  const istText = d => new Date(d).toLocaleString('en-IN', { timeZone:'Asia/Kolkata', weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+  function pubLabel() {
+    if ($('f_when').value === 'later') return 'Schedule story';
+    return $('f_notify').value === 'now' ? 'Publish and notify now' : 'Publish top story';
+  }
+  window.onWhenChange = () => {
+    const later = $('f_when').value === 'later', n = $('f_notify').value;
+    $('atWrap').hidden = !later;
+    if (later) {
+      $('f_at').min = istInput(Date.now()); $('f_at').max = istInput(Date.now() + 7*86400e3);
+      if (!$('f_at').value) $('f_at').value = istInput(Date.now() + 3600e3);
+    }
+    const at = atIso();
+    $('whenHint').textContent = (later && at ? `Stays hidden until ${istText(at)}, then goes live within about 5 minutes. ` : '')
+      + (n === 'now' ? 'Phones get the notification the moment it goes live.' : n === 'slot' ? 'Waits for the next daily notification. People may have read it by then.' : 'No notification.');
+    $('pubBtn').textContent = pubLabel();
+  };
+  async function callAdmin(payload) {
+    const { data:{session} } = await sb.auth.getSession(); if (!session) { window.signOut(); return { error:'Signed out.' }; }
+    try {
+      const res = await fetch(FN, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`}, body: JSON.stringify({ password: window._pwd||'', ...payload }) });
+      return await res.json();
+    } catch { return { error:'Network error.' }; }
+  }
+  const NOTIFY_TEXT = { now:'notify when live', slot:'notify at next slot', none:'no notification' };
+  const STATUS_TEXT = { pending:'Waiting', publishing:'Going live…', published:'Published', failed:'Problem' };
+  window.loadScheduled = async () => {
+    const box = $('schedList'); box.innerHTML = '<span class="hint">Loading…</span>';
+    const out = await callAdmin({ action:'schedule_list' });
+    box.innerHTML = '';
+    if (out.error || !out.stories?.length) { box.innerHTML = `<span class="hint">${esc(out.error || 'Nothing scheduled.')}</span>`; return; }
+    for (const s of out.stories) {
+      const row = document.createElement('div'); row.className = 'dupRow'; row.style.flexWrap = 'wrap';
+      row.innerHTML = `<span class="t" style="white-space:normal;flex-basis:60%">${esc(s.headline)}<br><span class="hint">${esc(istText(s.publish_at))} · ${esc(s.language)}/${esc(s.country)}${s.extra_languages ? ` +${Number(s.extra_languages)} languages` : ''} · ${esc(NOTIFY_TEXT[s.notify]||'')}${s.note ? `<br>${esc(s.note)}` : ''}</span></span><span class="s">${esc(STATUS_TEXT[s.status]||s.status)}</span>`;
+      if (s.status === 'pending') {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Cancel';
+        b.onclick = async () => {
+          if (!confirm('Cancel this story? It will not be published.')) return;
+          b.disabled = true; const r = await callAdmin({ action:'schedule_cancel', id: s.id });
+          if (r.error) alert(r.error); window.loadScheduled();
+        };
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    }
+  };
+
   window.publish = async (e) => {
     e.preventDefault(); const msg=$('msg'), btn=$('pubBtn'); msg.className='msg';
     const { data:{session} } = await sb.auth.getSession(); if(!session) return window.signOut();
-    btn.disabled=true; btn.textContent='Publishing…';
+    const later = $('f_when').value === 'later', at = atIso();
+    if (later && (!at || at.getTime() < Date.now())) { msg.className='msg err'; msg.textContent='Pick a time in the future.'; return; }
+    btn.disabled=true; btn.textContent = later ? 'Scheduling…' : 'Publishing…';
     try {
       const payload = {password:window._pwd||'',language:$('f_language').value,country:$('f_country').value,headline:$('f_headline').value.trim(),summary:$('f_summary').value.trim(),imageUrl:$('f_image').value.trim(),credit:$('f_credit').value.trim(),sourceName:$('f_source').value.trim(),readMoreUrl:$('f_readmore').value.trim(),videoUrl:$('f_video').value.trim(),replaceUrl:$('f_dupurl').value.trim()};
       const incl = {};
@@ -675,6 +755,8 @@
         if (t.include && t.headline.trim().length>=6 && t.summary.trim().length>=60) incl[lang] = {headline:t.headline.trim(), summary:t.summary.trim()};
       }
       if (Object.keys(incl).length) payload.translations = incl;
+      payload.notify = $('f_notify').value;
+      if (later) payload.publishAt = at.toISOString();
       const res = await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`}, body: JSON.stringify(payload)});
       const out = await res.json();
       if(!res.ok||out.error){
@@ -687,7 +769,10 @@
         const failNote = out.failed && out.failed.length ? ` (${out.failed.length} language${out.failed.length>1?'s':''} skipped — see console)` : '';
         const dupNote = out.removedDuplicates ? ` Removed ${out.removedDuplicates} older duplicate${out.removedDuplicates>1?'s':''}.` : '';
         if (out.failed && out.failed.length) console.warn('[admin] skipped languages:', out.failed);
-        msg.textContent = (n>1 ? `Published ✓ — live in ${n} languages, expires in 72h${failNote}.` : `Published ✓ — live on ${$('f_language').value}/${$('f_country').value}, expires in 72h.`) + dupNote;
+        msg.textContent = (n>1 ? `Published ✓ — live in ${n} languages, expires in 72h${failNote}.` : `Published ✓ — live on ${$('f_language').value}/${$('f_country').value}, expires in 72h.`) + dupNote
+          + (out.notify === 'now' ? (out.pushed === null ? ' The notification failed, so it goes out at the next slot.' : ` Notified ${out.pushed} phones.`) : '');
+        if (out.scheduled) msg.textContent = `Scheduled ✓ for ${istText(out.scheduled.publish_at)} (India time).`;
+        $('f_when').value='now'; $('f_notify').value='now'; $('f_at').value=''; window.onWhenChange(); window.loadScheduled();
         for(const f of['f_headline','f_summary','f_credit','f_dupurl'])$(f).value='';
         renderDupPicked();
         // image/source/read-more are standing defaults (Khabrr icon, "Khabrr", the Shorts channel) —
@@ -698,7 +783,7 @@
         window.onLangChange();
       }
     } catch { msg.className='msg err'; msg.textContent='Network error.'; }
-    finally { btn.disabled=false; btn.textContent='Publish top story'; }
+    finally { btn.disabled=false; btn.textContent=pubLabel(); }
   };
 
   // ── bulletins ──
