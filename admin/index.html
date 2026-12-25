@@ -124,6 +124,29 @@
   .rov .rfill{height:100%;width:0;background:var(--accent);transition:width .2s}
   .rov .rclose{background:none;border:1px solid var(--line2);color:var(--mid);border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit;font-size:13px}
   [hidden]{display:none!important}
+  /* many stories at once */
+  .pickRow{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:13px;font-weight:650;cursor:pointer;color:var(--text)}
+  .pickRow input,.bshead input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+  .batchBar{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .batchBar b{flex:1}.batchBar .publish{margin:0;padding:10px 16px}
+  .linksBox summary{cursor:pointer;font-size:13px;color:var(--muted)}.linksBox textarea{width:100%;min-height:84px;margin:8px 0}
+  .bstory{border:1px solid var(--line2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;outline:none}
+  .bstory:focus,.bstory:focus-within{border-color:var(--accent)}.bstory.off{opacity:.45}
+  .bshead{display:flex;align-items:center;gap:10px;font-size:12.5px}.bshead label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex:1;font-weight:700;color:var(--text)}
+  .bshead a{color:var(--muted)}.b_del{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+  .bsnote{font-size:13px;color:var(--muted)}.bswarn{font-size:12.5px;color:#ffcf7a;background:rgba(255,190,80,.1);border-radius:8px;padding:8px 10px}
+  .bsmain{display:flex;gap:12px}.bsimg{width:150px;flex:none}.bsimg .big{height:120px;border-radius:9px;background:#15172a center 20%/cover;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+  .bsimg span{display:block;font-size:10px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+  .bstext{flex:1;min-width:0}.b_h{font-weight:700;font-size:15px;line-height:1.35;outline:none}.b_s{font-size:13.5px;line-height:1.5;margin-top:6px;outline:none;color:var(--text);opacity:.85}
+  .b_h[contenteditable]:focus,.b_s[contenteditable]:focus{background:rgba(124,111,255,.12);border-radius:6px}
+  .bsphotos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.bsphotos:empty{display:none}
+  .bsphotos button{flex:none;width:96px;background:none;border:2px solid transparent;border-radius:9px;padding:2px;cursor:pointer;color:var(--muted);text-align:left}.bsphotos button.on{border-color:var(--accent)}
+  .bsphotos i{display:block;height:66px;border-radius:6px;background:#15172a center 20%/cover}.bsphotos em{display:block;font-style:normal;font-size:10px;line-height:1.3;margin-top:3px;max-height:26px;overflow:hidden}
+  .bstools,.bslangs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+  .chip{background:var(--card2);border:1px solid var(--line2);color:var(--text);border-radius:99px;padding:4px 10px;font-size:11.5px;cursor:pointer}.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}.chip.bad{color:#ff8f8f}
+  .bsedit{border:1px solid var(--line2);border-radius:9px;padding:10px}.bsnotify{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:12.5px}.bsnotify select{width:auto}
+  @media (max-width:600px){.bsmain{flex-direction:column}.bsimg{width:100%}.bsimg .big{height:190px}}
+
   /* viral finder */
   .viral{border:1px solid var(--line2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.02)}
   .viralHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -210,12 +233,23 @@
       </div>
       <div class="viral">
         <div class="viralHead">
-          <button type="button" class="i18nBtn" id="viralBtn" onclick="findViral(false)">🔥 Find viral news (last 12h)</button>
-          <button type="button" class="i18nBtn" id="viralMore" onclick="findViral(true)" hidden>↻ Refresh — 4-5 new ones</button>
-          <span class="hint" id="viralHint">2 India viral + 2 world + 1 science/tech from the live web, last 12h, legit outlets only, not already in Khabrr.</span>
+          <button type="button" class="i18nBtn" id="viralBtn" onclick="findViral(false)">🔥 Find today's big news</button>
+          <button type="button" class="i18nBtn" id="viralMore" onclick="findViral(true)" hidden>↻ Refresh — show different ones</button>
+          <span class="hint" id="viralHint">Celebrities &amp; shows, big India news and cricket from the last 24 hours, biggest first. Then a few viral, world and science stories. You choose what to publish.</span>
         </div>
         <div id="viralList" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div id="batchBar" class="batchBar" hidden><b id="batchCount"></b><button type="button" class="i18nBtn" onclick="clearPicked()">Clear</button><button type="button" class="publish" id="batchMake" onclick="makeBatch()"></button></div>
+        <details class="linksBox"><summary>Or paste your own article links</summary>
+          <textarea id="batchLinks" placeholder="https://…  one link on each line, up to 10"></textarea>
+          <button type="button" class="i18nBtn" onclick="makeFromLinks()">✨ Create from these links</button></details>
       </div>
+      <div id="batchBox" class="viral" hidden>
+        <div class="viralHead"><b style="font-size:16px">📦 My batch</b><button type="button" class="i18nBtn" onclick="clearDone()">Hide published</button><span class="hint" id="batchHint"></span></div>
+        <div id="batchList" style="display:flex;flex-direction:column;gap:12px"></div>
+        <button type="button" class="publish" id="batchPub" onclick="publishBatch()"></button>
+      </div>
+      <div id="batchMsg" class="msg"></div>
+      <div class="hint" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">Or make one story by hand</div>
       <label>Headline <span id="c_headline" class="count"></span>
         <input id="f_headline" maxlength="140" placeholder="13–14 words, punchy" oninput="render()" />
       </label>
@@ -826,14 +860,13 @@
   };
 
   // ── viral finder ──────────────────────────────────────────────────────────────────────────
-  // Three topics run in parallel (admin-create-story action:'discover', one per topic: up to 4 India viral
-  // + 3 world-weird + 3 science/tech). Each reads the outlets' trending / offbeat / science RSS feeds and a
-  // model picks the best from that list, so every link is a real article (~2-4s). Server-side: legit
-  // outlet, ≤36h old, not already in Khabrr.
+  // Six topics run in parallel (admin-create-story action:'discover', one per topic), shown in the order of
+  // TOPIC_LABEL. Each reads the outlets' RSS feeds and a model picks the best from that list, so every link is
+  // a real article. The first three rank by how many outlets carry the story and label the ones Khabrr already has.
   // "Use this" → action:'discover_write' writes headline + summary from the article in the selected
   // language, fills the form, and opens ChatGPT with an image prompt.
   let viralShown = [];
-  const TOPIC_LABEL = { india: '🇮🇳 India viral', world: '🌍 World', science: '🔬 Science & tech' };
+  const TOPIC_LABEL = { celeb: '🎬 Celebrities & shows', big: '📰 Big India news', cricket: '🏏 Cricket', india: '🇮🇳 India viral', world: '🌍 World', science: '🔬 Science & tech' };
   window.findViral = async (more) => {
     const btn = more ? $('viralMore') : $('viralBtn'), hint = $('viralHint'), list = $('viralList');
     const { data:{session} } = await sb.auth.getSession(); if (!session) return window.signOut();
@@ -842,27 +875,46 @@
     list.innerHTML = ''; hint.textContent = 'Reading trending feeds — stories appear as they\'re found…';
     let shown = 0, failed = 0, found = 0; const dropped = {};
     const exclude = [...viralShown];
-    await Promise.all(['india', 'world', 'science'].map(async (topic) => {
+    // One box per topic, in this order, however the answers arrive.
+    const boxes = {};
+    for (const [topic, name] of Object.entries(TOPIC_LABEL)) {
+      const box = document.createElement('div'); box.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+      box.innerHTML = `<h3 style="margin:8px 0 0;font-size:16px">${esc(name)}</h3><span class="hint">Searching…</span>`;
+      boxes[topic] = box; list.appendChild(box);
+    }
+    await Promise.all(Object.keys(TOPIC_LABEL).map(async (topic) => {
+      const note = boxes[topic].querySelector('.hint'); let mine = 0;
       try {
         const res = await fetch(FN, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`},
           body: JSON.stringify({ action:'discover', topic, password: window._pwd||'', exclude }) });
         const out = await res.json();
-        if (!res.ok || out.error) { failed++; console.warn('[viral]', topic, out.error); return; }
+        if (!res.ok || out.error) { failed++; note.textContent = 'Search failed. Try Refresh.'; console.warn('[viral]', topic, out.error); return; }
         found += out.found || 0;
         for (const [k, v] of Object.entries(out.dropped || {})) dropped[k] = (dropped[k] || 0) + v;
         for (const p of out.picks || []) {
-          viralShown.push(p.url); shown++;
+          viralShown.push(p.url); shown++; mine++;
           const card = document.createElement('div'); card.className = 'vcard';
           const ago = p.hoursAgo == null ? '' : p.hoursAgo < 1 ? ' · under 1h ago' : ` · ${Math.round(p.hoursAgo)}h ago`;
-          card.innerHTML = `<div class="vmeta">${TOPIC_LABEL[p.topic] || ''}</div><h4>${esc(p.headline)}</h4>${p.teaser ? `<p>${esc(p.teaser)}</p>` : ''}
+          const n = (p.outlets || []).length;
+          const tags = [n > 1 ? `📢 ${n} outlets` : '', p.trending ? '📈 Trending on Google' : '', p.inKhabrr ? '✓ Already in the feed' : ''].filter(Boolean).join(' · ');
+          card.innerHTML = `${tags ? `<div class="vmeta">${tags}</div>` : ''}<h4>${esc(p.headline)}</h4>${p.teaser ? `<p>${esc(p.teaser)}</p>` : ''}
             <div class="vmeta"><b>${esc(p.outlet)}</b>${ago} · <a href="${esc(p.url)}" target="_blank" rel="noopener">read source ↗</a></div>
             ${p.why ? `<div class="vwhy">${esc(p.why)}</div>` : ''}
             <button type="button" class="i18nBtn">Use this → fill form + find photos in ChatGPT</button>`;
+          const pick = document.createElement('label'); pick.className = 'pickRow'; pick.innerHTML = '<input type="checkbox" class="pickBox" /> Add to my batch';
+          pick.firstChild.checked = picked.has(p.url);
+          pick.firstChild.onchange = e => {
+            if (e.target.checked && picked.size >= BATCH_MAX) { e.target.checked = false; return; }
+            if (e.target.checked) picked.set(p.url, p); else picked.delete(p.url);
+            updateBatchBar();
+          };
+          card.prepend(pick);
           const b = card.querySelector('button');
           b.onclick = () => useViral(p, b);
-          list.appendChild(card);
+          boxes[topic].appendChild(card);
         }
-      } catch { failed++; }
+        if (mine) note.remove(); else note.textContent = 'Nothing new right now.';
+      } catch { failed++; note.textContent = 'Search failed. Try Refresh.'; }
     }));
     const why = Object.entries(dropped).map(([k, v]) => `${v} ${k}`).join(', ');
     hint.textContent = `${shown} shown of ${found} found${why ? ` — dropped: ${why}` : ''}${failed ? ` · ${failed} search${failed > 1 ? 'es' : ''} failed` : ''}.`
@@ -871,6 +923,13 @@
     btn.disabled = false; btn.textContent = label;
   };
 
+  const photoAsk = (headline, summary, url) => `Find the photos published with this news story — from the source article and other coverage of the same story. Show each image with its direct image URL and the page it's from. Don't create or edit any image yet.
+
+Headline: ${headline}
+
+Summary: ${summary}
+
+Source article: ${url}`;
   async function useViral(p, btn) {
     // open the tab NOW (inside the click) -- browsers block window.open after an await
     const tab = window.open('about:blank', '_blank');
@@ -889,19 +948,189 @@
       window.render();
       // Real photos first: ChatGPT finds the images published with this story and lists their URLs.
       // The admin picks one, then asks ChatGPT (same chat) to make an HD version of it.
-      const prompt = `Find the photos published with this news story — from the source article and other coverage of the same story. Show each image with its direct image URL and the page it's from. Don't create or edit any image yet.
-
-Headline: ${out.headline}
-
-Summary: ${out.summary}
-
-Source article: ${p.url}`;
+      const prompt = photoAsk(out.headline, out.summary, p.url);
       if (tab) { tab.opener = null; tab.location.href = 'https://chatgpt.com/?q=' + encodeURIComponent(prompt); }
       $('f_headline').scrollIntoView({ behavior: 'smooth', block: 'center' });
       btn.textContent = '✓ Filled — ChatGPT is finding the story\'s photos';
     } catch { tab?.close(); btn.textContent = 'Network error — try again'; }
     finally { btn.disabled = false; setTimeout(() => { btn.textContent = label; }, 6000); }
   }
+
+  // ── many stories at once (25 Dec 2026) ─────────────────────────────────────────────────────────
+  // Tick stories in the finder (or paste links) → each is written in English, translated into every Indian
+  // language and given photo choices, 3 stories at a time → check them → publish together.
+  // Kept in localStorage so a reload doesn't lose the work. A published story is locked: never sent twice.
+  const BATCH_MAX = 10;
+  const BATCH_LANGS = COUNTRY_LANGS.in.filter(l => l !== 'en' && l !== 'ar');
+  let picked = new Map();   // url -> finder story
+  let batch = [];
+  let batchBusy = false;
+  try { batch = JSON.parse(localStorage.getItem('kh_batch') || '[]').filter(b => Date.now() - b.at < 24*3600e3); } catch { batch = []; }
+  // Anything cut off by a reload can be retried. A publish cut off halfway may be live, so it is NOT retried.
+  for (const b of batch) { if (b.state === 'working') { b.state = 'failed'; b.note = 'Stopped by a page reload.'; } if (b.state === 'publishing') { b.state = 'unsure'; b.note = 'The page closed while this was being published. Check the app before trying again.'; } }
+  const saveBatch = () => { try { localStorage.setItem('kh_batch', JSON.stringify(batch)); } catch { /* full or private mode */ } };
+  const usable = t => !!t && (t.headline||'').trim().length >= 6 && (t.summary||'').trim().length >= 60;
+  const goodLangs = b => BATCH_LANGS.filter(l => usable(b.tr[l]));
+
+  function updateBatchBar() {
+    const n = picked.size; $('batchBar').hidden = !n;
+    $('batchCount').textContent = `${n} selected${n >= BATCH_MAX ? ' (the most at once)' : ''}`;
+    $('batchMake').textContent = `✨ Create ${n} stor${n === 1 ? 'y' : 'ies'}`;
+  }
+  window.clearPicked = () => { picked.clear(); document.querySelectorAll('.pickBox').forEach(c => { c.checked = false; }); updateBatchBar(); };
+
+  // Runs jobs with at most `n` at a time, so the server and the AI are not flooded.
+  async function pool(items, n, fn) { const q = [...items]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await fn(q.shift()); })); }
+
+  window.makeBatch = () => { const list = [...picked.values()]; window.clearPicked(); startBatch(list); };
+  window.makeFromLinks = () => {
+    const urls = [...new Set($('batchLinks').value.split(/\s+/).filter(u => /^https:\/\/\S+\.\S+/.test(u)))];
+    if (!urls.length) { $('batchMsg').className = 'msg err'; $('batchMsg').textContent = 'Paste full links that start with https://, one on each line.'; return; }
+    $('batchLinks').value = '';
+    startBatch(urls.map(url => ({ url, headline: '', teaser: '', outlet: new URL(url).hostname.replace(/^www\./, '') })));
+  };
+  async function startBatch(list) {
+    const open = batch.filter(b => b.state !== 'done').length, have = new Set(batch.map(b => b.url));
+    const fresh = list.filter(p => !have.has(p.url)), take = fresh.slice(0, Math.max(0, BATCH_MAX - open));
+    $('batchMsg').className = 'msg'; $('batchMsg').textContent = take.length < fresh.length ? `Only ${BATCH_MAX} at once: ${fresh.length - take.length} left out. Publish or remove some first.` : '';
+    const jobs = take.map(p => ({ id: Math.random().toString(36).slice(2,10), at: Date.now(), url: p.url, title: p.headline, teaser: p.teaser||'', source: p.outlet, inKhabrr: !!p.inKhabrr,
+      headline:'', summary:'', tr:{}, photos:[], image:'', credit:'', careful:false, notify:'none', state:'working', note:'Writing…', on:true }));
+    batch.push(...jobs); saveBatch(); renderBatch(); $('batchBox').scrollIntoView({ behavior:'smooth', block:'start' });
+    await pool(jobs, 3, prepare);
+  }
+  async function prepare(b) {
+    b.state = 'working'; b.note = 'Writing the story…'; touch(b);
+    if (!usable(b)) {
+      const w = await callAdmin({ action:'discover_write', language:'en', url:b.url, title:b.title, teaser:b.teaser });
+      if (!usable(w)) { b.state = 'failed'; b.note = w.error || 'Could not write this story.'; return touch(b); }
+      b.headline = w.headline; b.summary = w.summary;
+    }
+    b.note = 'Translating and finding photos…'; touch(b);
+    await Promise.all([translateInto(b, BATCH_LANGS.filter(l => !usable(b.tr[l]))), b.photos.length || b.image ? null : getPhotos(b)]);
+    b.state = 'ready'; b.note = ''; touch(b);
+  }
+  // Four languages per request: all eleven in one answer can be cut off halfway.
+  async function translateInto(b, langs) {
+    const groups = []; for (let i = 0; i < langs.length; i += 4) groups.push(langs.slice(i, i+4));
+    const one = async g => { const out = await callAdmin({ action:'translate', headline:b.headline, summary:b.summary, sourceLanguage:'en', targetLanguages:g }); for (const l of g) if (usable(out.translations?.[l])) b.tr[l] = out.translations[l]; };
+    await Promise.all(groups.map(one));
+    const missing = langs.filter(l => !usable(b.tr[l])); if (missing.length) await one(missing);   // one more try
+  }
+  async function getPhotos(b) {
+    const out = await callAdmin({ action:'photos', headline:b.headline, summary:b.summary });
+    b.photos = out.photos || []; b.careful = !!out.careful;
+    // Chosen for you only when the story accuses nobody: a wrong face there is the worst mistake we can make.
+    if (!b.image && b.photos.length && !b.careful) setPhoto(b, b.photos[0]);
+  }
+  function setPhoto(b, p) { b.image = p.url; b.credit = p.credit || ''; }
+  function touch(b) { saveBatch(); const old = document.querySelector(`[data-b="${b.id}"]`); if (old) old.replaceWith(batchCard(b)); else renderBatch(); updatePublish(); }
+
+  function renderBatch() {
+    $('batchBox').hidden = !batch.length; const list = $('batchList'); list.innerHTML = '';
+    for (const b of batch) list.appendChild(batchCard(b));
+    updatePublish();
+  }
+  const toSend = () => batch.filter(b => b.on && b.state === 'ready' && usable(b));
+  function updatePublish() {
+    const n = toSend().length, working = batch.filter(b => b.state === 'working').length;
+    $('batchPub').disabled = batchBusy || !n; $('batchPub').textContent = batchBusy ? 'Publishing…' : `Publish ${n} stor${n === 1 ? 'y' : 'ies'} now`;
+    $('batchHint').textContent = working ? `${working} still being prepared. You can check the finished ones meanwhile.` : 'Read each one before you publish. Tap any text to change it.';
+  }
+
+  function batchCard(b) {
+    const el = document.createElement('div'); el.className = 'bstory' + (b.on ? '' : ' off'); el.dataset.b = b.id; el.tabIndex = -1;
+    const locked = b.state === 'done' || b.state === 'publishing' || b.state === 'unsure', langs = goodLangs(b);
+    const badge = { working:'⏳', ready:'✅', failed:'⚠️', publishing:'⏳', done:'🚀', unsure:'⚠️' }[b.state];
+    el.innerHTML = `
+      <div class="bshead"><label><input type="checkbox" class="b_on" ${b.on?'checked':''} ${locked?'disabled':''}/> ${badge} ${esc(b.source)}</label>
+        <a href="${esc(b.url)}" target="_blank" rel="noopener">read source ↗</a><button type="button" class="b_del" title="Remove">✕</button></div>
+      ${b.note ? `<div class="bsnote">${esc(b.note)}</div>` : ''}
+      ${usable(b) ? `
+      ${b.careful && !locked ? `<div class="bswarn">This story accuses someone. Check the facts and pick the photo yourself.</div>` : ''}
+      <div class="bsmain"><div class="bsimg"><div class="big">${b.image ? '' : 'No photo'}</div>${b.credit ? `<span>${esc(b.credit)}</span>` : ''}</div>
+        <div class="bstext"><div class="b_h" ${locked?'':'contenteditable="true"'}>${esc(b.headline)}</div><div class="b_s" ${locked?'':'contenteditable="true"'}>${esc(b.summary)}</div></div></div>
+      ${locked ? '' : `<div class="bsphotos"></div>
+      <div class="bstools"><button type="button" class="i18nBtn b_up">⬆ Upload photo</button><button type="button" class="i18nBtn b_gpt">Find in ChatGPT</button>
+        <input type="file" accept="image/*" hidden /><span class="hint">or click this card and press Cmd + V to paste a photo</span></div>`}
+      <div class="bslangs"><b>${langs.length + 1} of ${BATCH_LANGS.length + 1} languages</b></div><div class="bsedit" hidden></div>
+      ${locked ? '' : `<label class="bsnotify">Notification <select class="b_n"><option value="none">Don't notify</option><option value="now">As soon as it goes live</option><option value="slot">At the next daily slot</option></select></label>`}` : `<div class="b_t">${esc(b.title || b.url)}</div>`}
+      ${b.state === 'failed' ? `<button type="button" class="i18nBtn b_retry">↻ Try again</button>` : ''}`;
+    const q = s => el.querySelector(s);
+    q('.b_del').onclick = () => { if (b.state === 'publishing') return; batch = batch.filter(x => x !== b); saveBatch(); renderBatch(); };
+    q('.b_on').onchange = e => { b.on = e.target.checked; el.classList.toggle('off', !b.on); saveBatch(); updatePublish(); };
+    if (q('.b_retry')) q('.b_retry').onclick = () => prepare(b);
+    if (!usable(b)) return el;
+    if (b.image) q('.big').style.backgroundImage = `url("${b.image.replace(/["\\\n]/g, encodeURIComponent)}")`;
+    const plainPaste = n => n.addEventListener('paste', e => { const t = (e.clipboardData).getData('text/plain'); if (!t) return; e.preventDefault(); e.stopPropagation(); document.execCommand('insertText', false, t); });
+    if (!locked) {
+      for (const [sel, key] of [['.b_h','headline'],['.b_s','summary']]) {
+        const n = q(sel); plainPaste(n); const before = b[key];
+        n.oninput = () => { b[key] = n.textContent.trim(); saveBatch(); updatePublish(); };
+        // English changed → the translations no longer match it.
+        n.onblur = () => { if (b[key] !== before && b.state === 'ready') { b.stale = true; touch(b); } };
+      }
+      const row = q('.bsphotos');
+      for (const p of b.photos) {
+        const t = document.createElement('button'); t.type = 'button'; t.title = `${p.label}\n${p.credit}`; t.className = p.url === b.image ? 'on' : '';
+        t.innerHTML = `<i></i><em>${esc(p.label)}</em>`; t.firstChild.style.backgroundImage = `url("${p.thumb.replace(/["\\\n]/g, encodeURIComponent)}")`;
+        t.onclick = () => { setPhoto(b, p); touch(b); }; row.appendChild(t);
+      }
+      const file = q('input[type=file]'); q('.b_up').onclick = () => file.click(); file.onchange = () => file.files[0] && ownPhoto(b, file.files[0]);
+      q('.b_gpt').onclick = () => window.open('https://chatgpt.com/?q=' + encodeURIComponent(photoAsk(b.headline, b.summary, b.url)), '_blank', 'noopener');
+      el.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); ownPhoto(b, f); } });
+      q('.b_n').value = b.notify; q('.b_n').onchange = e => { b.notify = e.target.value; saveBatch(); };
+      if (b.stale) {
+        const s = document.createElement('button'); s.type = 'button'; s.className = 'i18nBtn'; s.textContent = '🌐 English changed: translate again';
+        s.onclick = async () => { b.stale = false; b.tr = {}; b.state = 'working'; b.note = 'Translating again…'; touch(b); await translateInto(b, BATCH_LANGS); b.state = 'ready'; b.note = ''; touch(b); };
+        q('.bslangs').after(s);
+      }
+    }
+    for (const l of BATCH_LANGS) {
+      const c = document.createElement('button'), ok = usable(b.tr[l]); c.type = 'button'; c.className = 'chip' + (ok ? '' : ' bad'); c.textContent = LANG_NAMES[l] + (ok ? '' : ' ✗');
+      c.onclick = () => {
+        const box = q('.bsedit'), same = box.dataset.l === l && !box.hidden; el.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+        box.hidden = same; if (same) return; c.classList.add('on'); box.dataset.l = l; b.tr[l] = b.tr[l] || { headline:'', summary:'' };
+        box.innerHTML = `<div class="b_h" ${locked?'':'contenteditable="true"'}>${esc(b.tr[l].headline)}</div><div class="b_s" ${locked?'':'contenteditable="true"'}>${esc(b.tr[l].summary)}</div>`;
+        for (const [sel, key] of [['.b_h','headline'],['.b_s','summary']]) { const n = box.querySelector(sel); plainPaste(n); n.oninput = () => { b.tr[l][key] = n.textContent.trim(); saveBatch(); }; }
+      };
+      q('.bslangs').appendChild(c);
+    }
+    return el;
+  }
+  async function ownPhoto(b, file) {
+    b.note = 'Uploading photo…'; touch(b);
+    try {
+      const blob = await downscale(file, 1600, 0.85), path = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+      const { error } = await sb.storage.from('admin-images').upload(path, blob, { contentType:'image/jpeg', upsert:false }); if (error) throw error;
+      b.image = sb.storage.from('admin-images').getPublicUrl(path).data.publicUrl; b.credit = ''; b.note = '';
+    } catch (e) { b.note = 'Photo upload failed: ' + (e.message || 'error'); }
+    touch(b);
+  }
+
+  window.publishBatch = async () => {
+    const list = toSend(); if (!list.length || batchBusy) return;
+    const noPhoto = list.filter(b => !b.image).length, stale = list.filter(b => b.stale).length, now = list.filter(b => b.notify === 'now').length, slot = list.filter(b => b.notify === 'slot').length;
+    const missing = list.reduce((n, b) => n + BATCH_LANGS.length - goodLangs(b).length, 0);
+    if (!confirm([`Publish ${list.length} stor${list.length === 1 ? 'y' : 'ies'} to India in all languages now?`,
+      now ? `\n🔔 ${now} will notify everyone in India straight away.` : '', slot ? `\n🔔 ${slot} will wait for a daily notification slot.` : '', !now && !slot ? '\nNo notifications will be sent.' : '',
+      noPhoto ? `\n⚠️ ${noPhoto} without a photo: the generic picture will show.` : '', stale ? `\n⚠️ ${stale} with translations that don't match the changed English.` : '',
+      missing ? `\n⚠️ ${missing} translation${missing === 1 ? ' is' : 's are'} missing and will be skipped.` : ''].join(''))) return;
+    batchBusy = true; let ok = 0;
+    for (const b of list) {   // one after another, so a problem stops nothing else
+      b.state = 'publishing'; b.note = 'Publishing…'; touch(b);
+      const translations = {}; for (const l of goodLangs(b)) translations[l] = b.tr[l];
+      const out = await callAdmin({ language:'en', country:'in', headline:b.headline, summary:b.summary, imageUrl:b.image, credit:b.credit, sourceName:b.source, readMoreUrl:b.url, translations, notify:b.notify, ...(b.inKhabrr ? { replaceUrl:b.url } : {}) });
+      if (out.ok) { ok++; b.state = 'done'; b.note = `Live in ${out.published.length} languages.` + (out.notify === 'now' ? (out.pushed === null ? ' The notification failed, so it goes out at the next slot.' : ` Notified ${out.pushed} phones.`) : ''); }
+      // No answer at all: it may have been published, so don't offer to send it again blindly.
+      else if (out.error === 'Network error.') { b.state = 'unsure'; b.note = 'The connection dropped. Check the app before trying again: it may already be live.'; }
+      else { b.state = 'ready'; b.note = 'Not published: ' + (out.error || 'unknown problem'); }
+      touch(b);
+    }
+    batchBusy = false; updatePublish(); $('batchMsg').className = ok === list.length ? 'msg ok' : 'msg err'; $('batchMsg').textContent = `${ok} of ${list.length} published.`;
+  };
+  window.clearDone = () => { batch = batch.filter(b => b.state !== 'done'); saveBatch(); renderBatch(); };
+  setTimeout(renderBatch);   // after the whole script has run
+
 
   const esc = s => String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 
