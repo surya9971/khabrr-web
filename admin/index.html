@@ -147,6 +147,15 @@
   .bsedit{border:1px solid var(--line2);border-radius:9px;padding:10px}.bsnotify{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:12.5px}.bsnotify select{width:auto}
   @media (max-width:600px){.bsmain{flex-direction:column}.bsimg{width:100%}.bsimg .big{height:190px}}
 
+  /* phones: nothing may be wider than the screen */
+  @media (max-width:700px){
+    .bar{flex-wrap:wrap;gap:8px 10px;padding:10px 14px}.bar h1{font-size:16px;white-space:nowrap}.bar .mark{flex:none}
+    .bar .who{display:none}.bar .out{margin-left:auto;white-space:nowrap}
+    .bar .tabs{order:5;width:100%;margin:0}.bar .tabs button{flex:1;white-space:nowrap}
+    .work{min-width:0}.work>*{min-width:0;max-width:100%}form input,form select,form textarea{max-width:100%;min-width:0}
+    .viralHead .hint{margin-left:0}.vcard .i18nBtn{white-space:normal}.viral{padding:12px}.work{padding:6px 0}.work form{padding:12px}.pasteTip{display:none}.batchBar{flex-wrap:wrap}.batchBar .publish{flex:1 0 100%}
+  }
+
   /* viral finder */
   .viral{border:1px solid var(--line2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.02)}
   .viralHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -1051,7 +1060,7 @@ Source article: ${url}`;
         <div class="bstext"><div class="b_h" ${locked?'':'contenteditable="true"'}>${esc(b.headline)}</div><div class="b_s" ${locked?'':'contenteditable="true"'}>${esc(b.summary)}</div></div></div>
       ${locked ? '' : `<div class="bsphotos"></div>
       <div class="bstools"><button type="button" class="i18nBtn b_up">⬆ Upload photo</button><button type="button" class="i18nBtn b_gpt">Find in ChatGPT</button>
-        <input type="file" accept="image/*" hidden /><span class="hint">or click this card and press Cmd + V to paste a photo</span></div>`}
+        <input type="file" accept="image/*" hidden /><span class="hint pasteTip">or click this card and press Cmd + V to paste a photo</span></div>`}
       <div class="bslangs"><b>${langs.length + 1} of ${BATCH_LANGS.length + 1} languages</b></div><div class="bsedit" hidden></div>
       ${locked ? '' : `<label class="bsnotify">Notification <select class="b_n"><option value="none">Don't notify</option><option value="now">As soon as it goes live</option><option value="slot">At the next daily slot</option></select></label>`}` : `<div class="b_t">${esc(b.title || b.url)}</div>`}
       ${b.state === 'failed' ? `<button type="button" class="i18nBtn b_retry">↻ Try again</button>` : ''}`;
